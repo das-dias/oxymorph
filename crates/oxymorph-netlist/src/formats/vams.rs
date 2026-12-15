@@ -1247,7 +1247,17 @@ pub fn write_vams(circuit: &Circuit) -> String {
         lines.push(format!("paramset {} {base};", sv_name(model)));
         // parity: kf-paramset-params (the grammar takes a `.x = …;` statement only
         // after a `parameter` declaration, so each model param is declared and passed on)
-        let ext = circuit.ext_modules.iter().find(|ext| ext.name == model);
+        // an exact (VAMS) match first, else a SPICE one: SPICE names ignore case
+        let ext = circuit
+            .ext_modules
+            .iter()
+            .find(|ext| ext.name == model)
+            .or_else(|| {
+                circuit
+                    .ext_modules
+                    .iter()
+                    .find(|ext| ext.name.eq_ignore_ascii_case(model))
+            });
         for param in ext.iter().flat_map(|ext| &ext.parameters) {
             let val = match &param.default_value {
                 Some(v) => format_param_value(v, None),

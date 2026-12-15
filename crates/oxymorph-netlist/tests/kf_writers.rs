@@ -996,3 +996,14 @@ fn spice_model_kind_is_model() {
         .unwrap();
     assert_eq!(model.kind, oxymorph_schema::ExternalModuleKind::Model);
 }
+
+#[test]
+fn vams_paramset_model_name_case() {
+    // SPICE names are case-insensitive: `dm_a` calls `.MODEL DM_A`
+    let deck = ".MODEL DM_A D is=1e-14\n.subckt cell a b\nD1 a b dm_a\n.ends cell\n";
+    let text = write_vams(&oxymorph_netlist::parse_spice(deck).unwrap());
+    let mut expected = vec!["paramset dm_a diode;".to_string()];
+    expected.extend(model_param_lines(&[("is", "1e-14")]));
+    expected.push("endparamset".to_string());
+    assert_eq!(paramset_lines(&text, "dm_a"), expected, "{text}");
+}
