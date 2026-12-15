@@ -237,3 +237,63 @@ X1 a b 0 cpl
         assert_eq!(port_names, ["1", "2", "5"], "{dialect}");
     }
 }
+
+const PLAIN_MODEL: &str = ".MODEL d1 D is=1e-14 n=1.04\n";
+
+fn model_params(circuit: &Circuit) -> Vec<(String, String)> {
+    let model = circuit
+        .ext_modules
+        .iter()
+        .find(|m| m.name == "d1")
+        .expect("model d1");
+    model
+        .parameters
+        .iter()
+        .map(|p| (p.name.clone(), format!("{:?}", p.default_value)))
+        .collect()
+}
+
+fn assert_model_parens(card: &str) {
+    for (format, parse) in [
+        ("spice", parse_spice as Parser),
+        ("hspice", parse_hspice),
+        ("xyce", parse_xyce),
+    ] {
+        let plain = parse(PLAIN_MODEL).unwrap();
+        let parened = parse(card).unwrap_or_else(|e| panic!("{format}: {e:?}"));
+        let names: Vec<_> = model_params(&parened).into_iter().map(|p| p.0).collect();
+        assert_eq!(names, ["is", "n"], "{format}");
+        assert_eq!(model_params(&parened), model_params(&plain), "{format}");
+        assert_eq!(parened, plain, "{format}");
+    }
+}
+
+#[test]
+fn model_parens_spice() {
+    assert_model_parens(".MODEL d1 D ( is=1e-14 n=1.04 )\n");
+}
+
+#[test]
+fn model_parens_no_space() {
+    assert_model_parens(".model d1 D(is=1e-14 n=1.04)\n");
+}
+
+#[test]
+fn model_parens_continuation() {
+    assert_model_parens(".MODEL d1 D (\n+ is=1e-14\n+ n=1.04 )\n");
+}
+
+#[test]
+fn model_parens_nested_value() {
+    let nested = parse_spice(".model d1 D ( vth='(0.3)' n=1 )\n").unwrap();
+    let plain = parse_spice(".model d1 D vth='(0.3)' n=1\n").unwrap();
+    assert_eq!(nested, plain);
+    let names: Vec<_> = model_params(&nested).into_iter().map(|p| p.0).collect();
+    assert_eq!(names, ["vth", "n"]);
+}
+
+#[test]
+fn paren_outside_model_untouched() {
+    let text = "V1 a 0 PWL(0 0 1n 1)\n";
+    assert_eq!(oxymorph_netlist::preprocess::preprocess_spice(text), text);
+}

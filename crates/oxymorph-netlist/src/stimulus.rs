@@ -25,7 +25,7 @@ use regex::Regex;
 
 use crate::error::Error;
 use crate::expression::{format_expression, parameter_value, to_float, value_text, Dialect};
-use crate::helpers::{parse_verilog_number, python_g};
+use crate::helpers::{parse_verilog_number, shortest_round_trip};
 
 const PULSE_ARGS: &[&str] = &["val0", "val1", "delay", "rise", "fall", "width", "period"];
 const SIN_ARGS: &[&str] = &["sinedc", "ampl", "freq", "delay", "theta"];
@@ -523,7 +523,10 @@ pub fn spectre_params(stimulus: &Stimulus, dialect: Dialect) -> Vec<(String, Str
         let mut written = text(value, dialect);
         if let (true, "td2", Some(delay)) = (vacask, *name, delay) {
             match (value_number, number(Some(delay))) {
-                (Some(td2), Some(delay_number)) => written = python_g(td2 - delay_number),
+                (Some(td2), Some(delay_number)) => {
+                    // parity: kf-full-precision
+                    written = shortest_round_trip(td2 - delay_number)
+                }
                 // ponytail: an expression stays symbolic
                 _ => written = format!("({written})-({})", text(delay, dialect)),
             }
@@ -580,7 +583,11 @@ pub fn from_spectre(
                     let td2 = number(args.get("td2"));
                     let delay = number(args.get("delay"));
                     if let (Some(td2), Some(delay)) = (td2, delay) {
-                        args.insert("td2".to_string(), parameter_value(&python_g(td2 + delay)));
+                        // parity: kf-full-precision
+                        args.insert(
+                            "td2".to_string(),
+                            parameter_value(&shortest_round_trip(td2 + delay)),
+                        );
                     }
                 }
                 stimulus.waveform = Some(Waveform {

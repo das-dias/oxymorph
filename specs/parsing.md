@@ -44,7 +44,8 @@ run `shasum -a 256 crates/oxymorph-netlist/grammars/*.lark` and compare:
 ## R2. Preprocessing
 
 Per-format preprocessing runs before parsing and mirrors `*/preprocess.py`:
-comment stripping, continuation joining, and (spectre) semicolon injection;
+comment stripping, continuation joining, blanking the outer parens of a SPICE-family
+`.model name TYPE ( p=v … )` card to spaces (`kf-model-parens`), and (spectre) semicolon injection;
 vams and systemverilog keep the active `` `ifdef `` / `` `elsif `` / `` `else ``
 branches for the given `defines` (with none, the `` `else `` branch), expand
 object-like macros, extract backtick directives, and replace `analog` blocks
@@ -108,8 +109,15 @@ Ported from kfnetlist d0daf3e, 1adb071, c12a71e, d94dc38 (`decisions/0011`);
   print it bare. A literal or reference is never wrapped. Raw text is wrapped only
   when `named` (a `k=v` value) and not empty, already wrapped, or a bare word or
   number. `resolve` substitutes a reference (or a word of raw text) once. Numbers
-  keep their SPICE SI suffix (SystemVerilog: plain, 12 significant digits); a
+  keep their SPICE SI suffix (SystemVerilog: plain, `2.2e-6`); a
   prefix without a SPICE suffix prints its bare mantissa (`format_si_value`).
+  Every writer, SystemVerilog included, prints a number with
+  `shortest_round_trip`: the shortest digits that parse back to the same `f64`,
+  fixed when the exponent is in -4..16, else `d.ddde-X` without exponent padding
+  (`224.9559`, `1.23456789k`, `4.911e-19`, `1e20`, `4e-9`). An integral mantissa
+  below 9e15 prints as an integer (`3`). SystemVerilog scales an SI prefix in
+  decimal first (`to_float`: `2.2u` is `2.2e-6`, `1.234567890123k` is
+  `1234.567890123`); a computed VACASK `td2` prints the same way.
 - SPICE, HSPICE and Xyce read `{…}`, `'…'` and bare identifiers; Spectre reads a
   bare value (`w=2*l+1u`) up to the next `name=`, `;` or unmatched `)`. A number
   stays `prefixed_value`, an identifier becomes a `reference`, anything else an
@@ -188,7 +196,12 @@ Ported from kfnetlist 75c630f, b1153f6, b4dc1ec, 30a1621, 6db1e11, 650763b,
   `M`); identifier params are references, strings raw text. A `paramset <model>
   <primitive>` makes `<model>` instances that primitive with `model_name`; the
   writer names a device by its `model_name`, declares the `paramset`s, and writes
-  the circuit's `ground_net` in a module that uses it.
+  the circuit's `ground_net` in a module that uses it. A `paramset` carries its
+  model's parameters: each is declared `parameter <name> = <value>;` and passed to
+  the primitive by the paramset statement `.<name> = <name>;` (the grammar takes a
+  paramset statement only after a `parameter` declaration). The reader reads the
+  declared values back as the model's parameters. A SPICE `.model` or Spectre
+  `model` card is an external module of kind `MODEL`.
 - A PWL file is stored POSIX (`oxymorph_schema::paths::posix_file`): `\` and `/`
   separate, `.`/`..` resolve, and a drive, UNC share or `/` root is kept.
 - A bare word, `{…}` or `'…'` after an R/C/L's nodes is its `value` (an identifier
@@ -238,7 +251,7 @@ b26cd6b, d5b82b2 (`decisions/0011`); `src/hdl.rs`, `src/formats/systemverilog.rs
   `bus`, `bus[i]`, `bus[m:l]` or `{…}`; a name that is not an identifier, or is a
   keyword, is escaped (`\0 `, `sv_name`); an unconnected port is `.p()`. A bus port
   only partly connected is written with its open bits on their own `nc_<instance>_<pin>`
-  nodes (kfnetlist raises). SystemVerilog writes numbers plainly (`2e-07`), behavioral
+  nodes (kfnetlist raises). SystemVerilog writes numbers plainly (`2e-7`), behavioral
   blocks back in place and a stimulus as its Annex E primitive (`(* pwl_file *)` for a
   PWL file); Verilog-AMS writes the attributes and nodesets above.
 - Untrusted text: a bus range, a replication, an instance array, and the pins of one

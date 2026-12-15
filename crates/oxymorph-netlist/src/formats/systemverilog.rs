@@ -10,14 +10,11 @@ use regex::Regex;
 use crate::ast::{check_tree_depth, TreeTransform};
 use crate::engine::Engine;
 use crate::error::Error;
-use crate::expression::{
-    expression_or_raw, format_expression, to_float, trim_fraction_zeros, twelve_significant_digits,
-    Dialect, Resolve,
-};
+use crate::expression::{expression_or_raw, format_expression, to_float, Dialect, Resolve};
 use crate::hdl::*;
 use crate::helpers::{
     connections_to_instance_nets, domain_of, is_si_number, macro_lines, parse_parameter_number,
-    pins_by_instance, pins_of, sim_params, MacroLanguage, NetMap,
+    pins_by_instance, pins_of, shortest_round_trip, sim_params, MacroLanguage, NetMap,
 };
 use crate::preprocess::systemverilog::preprocess_systemverilog;
 use crate::stimulus::{
@@ -1176,23 +1173,13 @@ pub fn parse_systemverilog(text: &str, options: &HdlOptions) -> Result<Circuit, 
 // Writer
 // ---------------------------------------------------------------------------
 
-/// Python's exponent form: `2.5e-07`, `1e+16`.
-fn python_exponent(mantissa: &str, exponent: i32) -> String {
-    let sign = if exponent < 0 { '-' } else { '+' };
-    format!(
-        "{}e{sign}{:02}",
-        trim_fraction_zeros(mantissa),
-        exponent.abs()
-    )
-}
-
 /// Plain number (SI suffixes are not SystemVerilog), else the expression text.
 fn format_param_value(parameter: &Parameter, resolve: Option<Resolve>) -> String {
     let Some(value) = &parameter.default_value else {
         return "0".to_string();
     };
     if let Some(prefixed_value) = &value.prefixed_value {
-        return twelve_significant_digits(to_float(prefixed_value), python_exponent);
+        return shortest_round_trip(to_float(prefixed_value)); // parity: kf-full-precision
     }
     if let Some(expression) = &value.expression {
         let text = format_expression(expression, Dialect::SystemVerilog, resolve, false);

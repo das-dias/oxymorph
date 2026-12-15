@@ -315,7 +315,7 @@ fn vacask_drops_what_inspice_leaves_out_and_counts_td2_from_the_delay() {
     let exp: IndexMap<String, String> = spectre_params(&case("exp"), Dialect::Vacask)
         .into_iter()
         .collect();
-    assert_eq!(exp["td2"], "4e-09"); // 5n - 1n
+    assert_eq!(exp["td2"], "4e-9"); // 5n - 1n; parity: kf-full-precision (kfnetlist: `4e-09`)
     let exp_spectre: IndexMap<String, String> = spectre_params(&case("exp"), Dialect::Spectre)
         .into_iter()
         .collect();

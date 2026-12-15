@@ -355,48 +355,27 @@ pub fn is_si_number(token: &str) -> bool {
     si_number_re().is_match(token)
 }
 
-/// Emulate Python's `f"{x:g}"` (shortest clean representation, 6 significant
-/// digits, scientific notation outside `[-4, 6)`).
-pub fn python_g(x: f64) -> String {
-    if x == 0.0 {
-        return "0".to_string();
-    }
-    if x.is_nan() {
-        return "nan".to_string();
-    }
-    if x.is_infinite() {
-        return if x > 0.0 { "inf" } else { "-inf" }.to_string();
-    }
-    let exp = x.abs().log10().floor() as i32;
-    if !(-4..6).contains(&exp) {
-        let s = format!("{:.*e}", 5, x);
-        let (mant, ex) = s.split_once('e').unwrap();
-        let mant = trim_zeros(mant);
-        let ex: i32 = ex.parse().unwrap();
-        format!("{}e{}{:02}", mant, if ex < 0 { '-' } else { '+' }, ex.abs())
+/// The shortest digits that parse back to the same `f64`, laid out like Python's
+/// `repr` without `.0` or exponent padding: `0.13`, `2`, `224.9559`, `4.911e-19`, `1e16`.
+pub fn shortest_round_trip(value: f64) -> String {
+    let scientific = format!("{value:e}"); // Rust's `{:e}` already holds the shortest digits
+    let exponent: i32 = scientific
+        .split_once('e')
+        .map_or(0, |(_, exponent)| exponent.parse().unwrap_or(0));
+    if (-4..16).contains(&exponent) {
+        format!("{value}")
     } else {
-        let decimals = (5 - exp).max(0) as usize;
-        let s = format!("{:.*}", decimals, x);
-        trim_zeros(&s)
-    }
-}
-
-fn trim_zeros(s: &str) -> String {
-    if s.contains('.') {
-        let t = s.trim_end_matches('0');
-        let t = t.trim_end_matches('.');
-        t.to_string()
-    } else {
-        s.to_string()
+        scientific
     }
 }
 
 pub fn format_si_value(pv: &PrefixedValue) -> String {
     let num = pv.double_value;
-    let num_str = if num.fract() == 0.0 && num.is_finite() {
+    // parity: kf-full-precision — past 9e15 an `i64` cast saturates; shortest form instead
+    let num_str = if num.fract() == 0.0 && num.abs() < 9.0e15 {
         format!("{}", num as i64)
     } else {
-        python_g(num)
+        shortest_round_trip(num) // parity: kf-full-precision
     };
     if pv.prefix == Siprefix::Unspecified {
         return num_str;

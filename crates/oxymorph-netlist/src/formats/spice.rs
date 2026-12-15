@@ -864,6 +864,8 @@ impl SpiceTransformer {
                             })
                             .collect(),
                         properties: props,
+                        // parity: kf-paramset-params (a `.model` card is a model)
+                        kind: ExternalModuleKind::Model,
                         ..Default::default()
                     },
                 );
@@ -1016,6 +1018,8 @@ impl SpiceTransformer {
                             })
                             .collect(),
                         properties: props,
+                        // parity: kf-paramset-params (a `.model` card is a model)
+                        kind: ExternalModuleKind::Model,
                         ..Default::default()
                     },
                 );

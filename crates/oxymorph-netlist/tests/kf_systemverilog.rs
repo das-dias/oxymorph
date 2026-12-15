@@ -1060,7 +1060,7 @@ fn header_ports_and_parameters() {
     let written = written();
     assert!(written.contains("`timescale 1ns/1ps"), "{written}");
     assert!(
-        written.contains("module dc #(parameter real gap = 2e-07, parameter int n = 10) ("),
+        written.contains("module dc #(parameter real gap = 2e-7, parameter int n = 10) ("), // parity: kf-full-precision
         "{written}"
     );
     assert!(written.contains("  input optical o1,\n"), "{written}");
@@ -1071,7 +1071,7 @@ fn header_ports_and_parameters() {
 fn instances_use_named_connections() {
     let written = written();
     assert!(
-        written.contains("  dc #(.gap(1.5e-07)) X1 (.o1(o1), .o2(o2), .o3(a), .o4(b));"),
+        written.contains("  dc #(.gap(1.5e-7)) X1 (.o1(o1), .o2(o2), .o3(a), .o4(b));"),
         "{written}"
     );
     assert!(
@@ -1099,7 +1099,7 @@ fn write_parse_write_is_stable() {
 fn spice_devices_become_modules() {
     let text = write_systemverilog(&parse_spice(INVERTER).unwrap());
     assert!(
-        text.contains("mosfet #(.w(2e-06), .l(1.8e-07)) M1 (.d(out), .g(in), .s(vdd), .b(vdd));"),
+        text.contains("mosfet #(.w(2e-6), .l(1.8e-7)) M1 (.d(out), .g(in), .s(vdd), .b(vdd));"),
         "{text}"
     );
 }
