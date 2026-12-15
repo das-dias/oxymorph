@@ -1039,3 +1039,36 @@ fn shortest_round_trip_cases() {
     };
     assert_eq!(format_si_value(&three), "3");
 }
+
+#[test]
+fn systemverilog_numbers_round_trip() {
+    let circuit = oxymorph_netlist::parse_spice(
+        ".subckt top a b\n.param p2=0.123456789012345 p3=1.234567890123k p4=2.2u\nR1 a b 1k\n.ends top\n",
+    )
+    .unwrap();
+    let text = oxymorph_netlist::write_systemverilog(&circuit);
+    for number in ["0.123456789012345", "1234.567890123", "2.2e-6"] {
+        assert!(text.contains(number), "{number}:\n{text}");
+    }
+}
+
+#[test]
+fn large_integral_values_do_not_saturate() {
+    let circuit = oxymorph_netlist::parse_spice(
+        ".subckt top a b\n.param p1=1e20 p5=1e-5\nR1 a b 1k\n.ends top\n",
+    )
+    .unwrap();
+    for (name, text) in [
+        ("spice", write_spice(&circuit)),
+        ("spectre", write_spectre(&circuit)),
+        ("vams", write_vams(&circuit)),
+        (
+            "systemverilog",
+            oxymorph_netlist::write_systemverilog(&circuit),
+        ),
+    ] {
+        assert!(!text.contains("9223372036854775807"), "{name}:\n{text}");
+        assert!(text.contains("1e20"), "{name}:\n{text}");
+        assert!(text.contains("1e-5"), "{name}:\n{text}");
+    }
+}

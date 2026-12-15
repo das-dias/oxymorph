@@ -333,9 +333,12 @@ fn operator_text(op: Operator) -> (&'static str, i32) {
     }
 }
 
-/// Plain value of a prefixed number (`2.2` MICRO is `2.2e-06`).
+/// Plain value of a prefixed number (`2.2` MICRO is `2.2e-6`).
 pub fn to_float(value: &PrefixedValue) -> f64 {
-    value.double_value * 10f64.powi(si_exponent(value.prefix))
+    // parity: kf-full-precision — scale in decimal, so `2.2` MICRO is exactly `2.2e-6`
+    format!("{}e{}", value.double_value, si_exponent(value.prefix))
+        .parse()
+        .unwrap_or(f64::NAN)
 }
 
 fn si_exponent(prefix: Siprefix) -> i32 {
@@ -368,44 +371,6 @@ fn si_exponent(prefix: Siprefix) -> i32 {
     }
 }
 
-/// `mantissa` and `exponent` as nyancad writes them: `1e-6`, not Python's `1e-06`.
-fn join_exponent(mantissa: &str, exponent: i32) -> String {
-    let trimmed = if mantissa.contains('.') {
-        mantissa.trim_end_matches('0').trim_end_matches('.')
-    } else {
-        mantissa
-    };
-    format!("{trimmed}e{exponent}")
-}
-
-fn split_exponent(scientific: &str) -> (&str, i32) {
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((scientific, "0"));
-    (mantissa, exponent.parse().unwrap_or(0))
-}
-
-/// Python's `f"{value:.12g}"`, its exponent form written by `write_exponent(mantissa,
-/// exponent)` (`1e-6` here, Python's `1e-06` in SystemVerilog).
-pub fn twelve_significant_digits(value: f64, write_exponent: fn(&str, i32) -> String) -> String {
-    const SIGNIFICANT_DIGITS: i32 = 12;
-    let scientific = format!("{:.*e}", (SIGNIFICANT_DIGITS - 1) as usize, value);
-    let (mantissa, exponent) = split_exponent(&scientific);
-    if (-4..SIGNIFICANT_DIGITS).contains(&exponent) {
-        let decimals = (SIGNIFICANT_DIGITS - 1 - exponent) as usize;
-        trim_fraction_zeros(&format!("{value:.decimals$}"))
-    } else {
-        write_exponent(mantissa, exponent)
-    }
-}
-
-/// `2.500` → `2.5`, `3.000` → `3`.
-pub fn trim_fraction_zeros(text: &str) -> String {
-    if text.contains('.') {
-        text.trim_end_matches('0').trim_end_matches('.').to_string()
-    } else {
-        text.to_string()
-    }
-}
-
 /// nyancad's spelling: SI suffix kept, else the shortest repr (`1e-6`, `2`).
 fn number(value: &PrefixedValue, dialect: Dialect) -> String {
     if value.prefix != Siprefix::Unspecified && dialect == Dialect::Vams {
@@ -414,12 +379,7 @@ fn number(value: &PrefixedValue, dialect: Dialect) -> String {
     if value.prefix != Siprefix::Unspecified && dialect != Dialect::SystemVerilog {
         return format_si_value(value); // SystemVerilog has no SI suffixes
     }
-    let plain = to_float(value);
-    if value.prefix == Siprefix::Unspecified {
-        shortest_round_trip(plain)
-    } else {
-        twelve_significant_digits(plain, join_exponent)
-    }
+    shortest_round_trip(to_float(value)) // parity: kf-full-precision
 }
 
 fn wrap_in_parentheses(text: String, needs_parentheses: bool) -> String {

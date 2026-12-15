@@ -371,7 +371,8 @@ pub fn shortest_round_trip(value: f64) -> String {
 
 pub fn format_si_value(pv: &PrefixedValue) -> String {
     let num = pv.double_value;
-    let num_str = if num.fract() == 0.0 && num.is_finite() {
+    // parity: kf-full-precision — past 9e15 an `i64` cast saturates; shortest form instead
+    let num_str = if num.fract() == 0.0 && num.abs() < 9.0e15 {
         format!("{}", num as i64)
     } else {
         shortest_round_trip(num) // parity: kf-full-precision
