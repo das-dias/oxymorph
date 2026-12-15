@@ -540,6 +540,8 @@ impl SpectreTransformer {
                             })
                             .collect(),
                         properties: props,
+                        // parity: kf-paramset-params (a `model` statement is a model)
+                        kind: ExternalModuleKind::Model,
                         ..Default::default()
                     },
                 );
@@ -645,6 +647,8 @@ impl SpectreTransformer {
                             })
                             .collect(),
                         properties: props,
+                        // parity: kf-paramset-params (a `model` statement is a model)
+                        kind: ExternalModuleKind::Model,
                         ..Default::default()
                     },
                 );

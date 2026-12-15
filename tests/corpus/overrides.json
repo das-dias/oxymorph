@@ -2423,13 +2423,13 @@
  "spectre/netlist/spectre/inverter_with_models.scs": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset pch mosfet;\nendparamset\nparamset nch mosfet;\nendparamset\nmodule cmos_inverter (in_, out, vdd, vss);\n  inout in_, out, vdd, vss;\n  pch #(.L(0.18u), .W(1u)) M1 (.d(out), .g(in_), .s(vdd), .b(vdd));\n  nch #(.L(0.18u), .W(0.5u)) M2 (.d(out), .g(in_), .s(vss), .b(vss));\nendmodule\n"
+   "vams": "paramset pch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter tox = 9n;\n  .tox = tox;\n  parameter vth0 = -0.4;\n  .vth0 = vth0;\nendparamset\nparamset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter tox = 9n;\n  .tox = tox;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule cmos_inverter (in_, out, vdd, vss);\n  inout in_, out, vdd, vss;\n  pch #(.L(0.18u), .W(1u)) M1 (.d(out), .g(in_), .s(vdd), .b(vdd));\n  nch #(.L(0.18u), .W(0.5u)) M2 (.d(out), .g(in_), .s(vss), .b(vss));\nendmodule\n"
   }
  },
  "hspice/netlist/hspice/inverter_with_models.sp": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset pch mosfet;\nendparamset\nparamset nch mosfet;\nendparamset\nmodule cmos_inverter (in_, out, vdd, vss);\n  inout in_, out, vdd, vss;\n  pch #(.L(0.18u), .W(1u)) M1 (.d(out), .g(in_), .s(vdd), .b(vdd));\n  nch #(.L(0.18u), .W(0.5u)) M2 (.d(out), .g(in_), .s(vss), .b(vss));\nendmodule\n"
+   "vams": "paramset pch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter tox = 9n;\n  .tox = tox;\n  parameter vth0 = -0.4;\n  .vth0 = vth0;\nendparamset\nparamset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter tox = 9n;\n  .tox = tox;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule cmos_inverter (in_, out, vdd, vss);\n  inout in_, out, vdd, vss;\n  pch #(.L(0.18u), .W(1u)) M1 (.d(out), .g(in_), .s(vdd), .b(vdd));\n  nch #(.L(0.18u), .W(0.5u)) M2 (.d(out), .g(in_), .s(vss), .b(vss));\nendmodule\n"
   }
  },
  "spice/inline/2": {
@@ -3739,25 +3739,25 @@
  "spice/inline/6": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "hspice/inline/6": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "xyce/inline/6": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spectre_spice/inline/6": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spice/inline/9": {
@@ -3817,49 +3817,49 @@
  "spice/inline/28": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "hspice/inline/28": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "xyce/inline/28": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spectre_spice/inline/28": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spice/inline/29": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "hspice/inline/29": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "xyce/inline/29": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spectre_spice/inline/29": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.W(1u), .L(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "spice/inline/43": {
@@ -9381,7 +9381,7 @@
  "spectre/inline/98": {
   "r4": "kf-vams-sources",
   "writes": {
-   "vams": "paramset nch mosfet;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.w(1u), .l(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
+   "vams": "paramset nch mosfet;\n  parameter level = 49;\n  .level = level;\n  parameter vth0 = 0.4;\n  .vth0 = vth0;\nendparamset\nmodule test (d, g, s, b);\n  inout d, g, s, b;\n  nch #(.w(1u), .l(0.18u)) M1 (.d(d), .g(g), .s(s), .b(b));\nendmodule\n"
   }
  },
  "vams/inline/119": {

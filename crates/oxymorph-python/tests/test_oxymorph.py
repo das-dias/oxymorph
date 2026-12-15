@@ -70,6 +70,19 @@ def test_nested_mutation_is_written():
     assert "R0 a b 2" in oxymorph.write_spice(circuit)
 
 
+def test_write_vams_keeps_model_params():
+    # gdsfactory/oxymorph#10 reproducer (parentheses stripped)
+    src = """
+.MODEL diodevdd_mod D tnom = 27 level = 1 is=4.911e-019 rs=289.6 n=1.04 cj0=8.716e-016 m=0.3294 vj=0.6621 bv=11.81
+.subckt diodevdd_2kv VDD PAD VSS
+.param DEV_A=35 sub_A=224.9559 m=1
+D1 PAD VDD diodevdd_mod area=DEV_A
+.ends
+"""
+    written = oxymorph.write_vams(oxymorph.parse_spice(src))
+    assert "  parameter is = 4.911e-19;\n  .is = is;\n" in written, written
+
+
 def test_top_module_written_without_subckt():
     written = oxymorph.write_spice(build_two_terminal_circuit())
     assert ".subckt" not in written.lower()

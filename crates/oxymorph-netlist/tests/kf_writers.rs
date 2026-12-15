@@ -886,3 +886,113 @@ fn macro_bodies_drop_nul_characters() {
     assert!(text.lines().any(|line| line == ".param a=1"), "{text}");
     assert!(!text.contains('\0'));
 }
+
+// gdsfactory/oxymorph#10: a paramset carries its `.model` parameters.
+
+const DIODE_DECK: &str = "
+.MODEL diodevdd_mod D tnom = 27 level = 1 is=4.911e-019 rs=289.6 n=1.04 cj0=8.716e-016 m=0.3294 vj=0.6621 bv=11.81
+.subckt diodevdd_2kv VDD PAD VSS
+.param DEV_A=35 sub_A=224.9559 m=1
+D1 PAD VDD diodevdd_mod area=DEV_A
+.ends
+";
+
+/// The lines from `paramset <model> ...;` to its `endparamset`.
+fn paramset_lines<'a>(text: &'a str, model: &str) -> Vec<&'a str> {
+    let head = format!("paramset {model} ");
+    let lines: Vec<&str> = text.lines().collect();
+    let start = lines
+        .iter()
+        .position(|line| line.starts_with(&head))
+        .unwrap_or_else(|| panic!("no paramset {model}:\n{text}"));
+    let end = start
+        + lines[start..]
+            .iter()
+            .position(|l| *l == "endparamset")
+            .unwrap();
+    lines[start..=end].to_vec()
+}
+
+fn model_param_lines(params: &[(&str, &str)]) -> Vec<String> {
+    params
+        .iter()
+        .flat_map(|(name, value)| {
+            [
+                format!("  parameter {name} = {value};"),
+                format!("  .{name} = {name};"),
+            ]
+        })
+        .collect()
+}
+
+#[test]
+fn vams_paramset_carries_model_params() {
+    let text = write_vams(&oxymorph_netlist::parse_spice(DIODE_DECK).unwrap());
+    let mut expected = vec!["paramset diodevdd_mod diode;".to_string()];
+    expected.extend(model_param_lines(&[
+        ("tnom", "27"),
+        ("level", "1"),
+        ("is", "4.911e-19"),
+        ("rs", "289.6"),
+        ("n", "1.04"),
+        ("cj0", "8.716e-16"),
+        ("m", "0.3294"),
+        ("vj", "0.6621"),
+        ("bv", "11.81"),
+    ]));
+    expected.push("endparamset".to_string());
+    assert_eq!(paramset_lines(&text, "diodevdd_mod"), expected, "{text}");
+}
+
+#[test]
+fn vams_paramset_expression_param() {
+    let deck = ".model nch nmos vth0={dev_a*2}\n.param dev_a=1\nM1 d g s b nch\n";
+    let text = write_vams(&oxymorph_netlist::parse_spice(deck).unwrap());
+    let lines = paramset_lines(&text, "nch");
+    assert!(lines.contains(&"  parameter vth0 = dev_a * 2;"), "{text}");
+    assert!(lines.contains(&"  .vth0 = vth0;"), "{text}");
+}
+
+#[test]
+fn vams_paramset_from_subckt_model() {
+    let deck = ".subckt cell a b\n.model dm D is=1e-14 n=1.5\nD1 a b dm\n.ends cell\n";
+    let text = write_vams(&oxymorph_netlist::parse_spice(deck).unwrap());
+    let mut expected = vec!["paramset dm diode;".to_string()];
+    expected.extend(model_param_lines(&[("is", "1e-14"), ("n", "1.5")]));
+    expected.push("endparamset".to_string());
+    assert_eq!(paramset_lines(&text, "dm"), expected, "{text}");
+}
+
+#[test]
+fn vams_unused_model_has_no_paramset() {
+    let deck = ".model dm D is=1e-14\n.subckt cell a b\nR1 a b 1k\n.ends cell\n";
+    let text = write_vams(&oxymorph_netlist::parse_spice(deck).unwrap());
+    assert!(!text.contains("paramset"), "{text}");
+}
+
+#[test]
+fn vams_paramset_round_trip() {
+    let circuit = oxymorph_netlist::parse_spice(DIODE_DECK).unwrap();
+    let back = oxymorph_netlist::parse_vams(&write_vams(&circuit)).unwrap();
+    let model = |c: &Circuit| {
+        c.ext_modules
+            .iter()
+            .find(|e| e.name == "diodevdd_mod")
+            .cloned()
+            .expect("diodevdd_mod")
+    };
+    let (original, read) = (model(&circuit), model(&back));
+    assert_eq!(read.kind, oxymorph_schema::ExternalModuleKind::Model);
+    assert_eq!(read.parameters, original.parameters);
+}
+
+#[test]
+fn spice_model_kind_is_model() {
+    let circuit = oxymorph_netlist::parse_spice(DIODE_DECK).unwrap();
+    let model = circuit
+        .ext_modules
+        .iter()
+        .find(|e| e.name == "diodevdd_mod")
+        .unwrap();
+    assert_eq!(model.kind, oxymorph_schema::ExternalModuleKind::Model);
+}

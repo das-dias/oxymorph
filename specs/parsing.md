@@ -188,7 +188,12 @@ Ported from kfnetlist 75c630f, b1153f6, b4dc1ec, 30a1621, 6db1e11, 650763b,
   `M`); identifier params are references, strings raw text. A `paramset <model>
   <primitive>` makes `<model>` instances that primitive with `model_name`; the
   writer names a device by its `model_name`, declares the `paramset`s, and writes
-  the circuit's `ground_net` in a module that uses it.
+  the circuit's `ground_net` in a module that uses it. A `paramset` carries its
+  model's parameters: each is declared `parameter <name> = <value>;` and passed to
+  the primitive by the paramset statement `.<name> = <name>;` (the grammar takes a
+  paramset statement only after a `parameter` declaration). The reader reads the
+  declared values back as the model's parameters. A SPICE `.model` or Spectre
+  `model` card is an external module of kind `MODEL`.
 - A PWL file is stored POSIX (`oxymorph_schema::paths::posix_file`): `\` and `/`
   separate, `.`/`..` resolve, and a drive, UNC share or `/` root is kept.
 - A bare word, `{…}` or `'…'` after an R/C/L's nodes is its `value` (an identifier

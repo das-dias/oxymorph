@@ -17,7 +17,17 @@ const TRANSFORMS: &[(&str, Transform)] = &[
     ("kf-one-pin-nets", apply_one_pin_port_nets),
     ("kf-top-elements", apply_top_elements),
     ("kf-hdl-nets", apply_net_disciplines),
+    ("kf-paramset-params", apply_model_kind),
 ];
+
+/// kf-paramset-params: a SPICE `.model` or Spectre `model` card is an `ExternalModuleKind::Model`.
+fn apply_model_kind(circuit: &mut Circuit) {
+    for ext_module in &mut circuit.ext_modules {
+        if ext_module.properties.contains_key("model_type") {
+            ext_module.kind = oxymorph_schema::ExternalModuleKind::Model;
+        }
+    }
+}
 
 /// kf-signal-domains: ports take `domain_of` their name; a connection takes its net's domain.
 fn apply_signal_domains(circuit: &mut Circuit) {
