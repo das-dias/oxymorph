@@ -111,6 +111,11 @@ Ported from kfnetlist d0daf3e, 1adb071, c12a71e, d94dc38 (`decisions/0011`);
   number. `resolve` substitutes a reference (or a word of raw text) once. Numbers
   keep their SPICE SI suffix (SystemVerilog: plain, 12 significant digits); a
   prefix without a SPICE suffix prints its bare mantissa (`format_si_value`).
+  Every writer prints a non-integer mantissa (and a computed VACASK `td2`) with
+  `shortest_round_trip`: the shortest digits that parse back to the same `f64`,
+  fixed when the exponent is in -4..16, else `d.ddde-X` without exponent padding
+  (`224.9559`, `1.23456789k`, `4.911e-19`, `4e-9`); an integral value prints as an
+  integer (`3`).
 - SPICE, HSPICE and Xyce read `{…}`, `'…'` and bare identifiers; Spectre reads a
   bare value (`w=2*l+1u`) up to the next `name=`, `;` or unmatched `)`. A number
   stays `prefixed_value`, an identifier becomes a `reference`, anything else an

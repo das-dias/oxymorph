@@ -1007,3 +1007,35 @@ fn vams_paramset_model_name_case() {
     expected.push("endparamset".to_string());
     assert_eq!(paramset_lines(&text, "dm_a"), expected, "{text}");
 }
+
+#[test]
+fn numbers_round_trip_all_writers() {
+    let circuit = oxymorph_netlist::parse_spice(
+        ".subckt top a b\n.param sub_A=224.9559\nR1 a b 1.23456789k\n.ends top\n",
+    )
+    .unwrap();
+    for (name, text) in [
+        ("spice", write_spice(&circuit)),
+        ("hspice", write_hspice(&circuit)),
+        ("xyce", write_xyce(&circuit)),
+        ("spectre", write_spectre(&circuit)),
+        ("vams", write_vams(&circuit)),
+    ] {
+        assert!(text.contains("224.9559"), "{name}:\n{text}");
+        assert!(text.contains("1.23456789k"), "{name}:\n{text}");
+    }
+}
+
+#[test]
+fn shortest_round_trip_cases() {
+    use oxymorph_netlist::helpers::{format_si_value, shortest_round_trip};
+    assert_eq!(shortest_round_trip(4.911e-19), "4.911e-19");
+    assert_eq!(shortest_round_trip(224.9559), "224.9559");
+    assert_eq!(shortest_round_trip(1e-15), "1e-15");
+    assert_eq!(shortest_round_trip(0.1 + 0.2), "0.30000000000000004");
+    let three = oxymorph_schema::PrefixedValue {
+        double_value: 3.0,
+        ..Default::default()
+    };
+    assert_eq!(format_si_value(&three), "3");
+}

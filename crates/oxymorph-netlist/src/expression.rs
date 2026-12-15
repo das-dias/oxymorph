@@ -21,6 +21,7 @@ use crate::engine::Engine;
 use crate::error::Error;
 use crate::helpers::{
     format_si_value, format_verilog_value, is_si_number, parse_parameter_number, parse_si_number,
+    shortest_round_trip,
 };
 
 const GRAMMAR: &str = include_str!("../grammars/expression.lark");
@@ -382,17 +383,6 @@ fn split_exponent(scientific: &str) -> (&str, i32) {
     (mantissa, exponent.parse().unwrap_or(0))
 }
 
-/// Python's `repr` of a float without `.0` or exponent padding: `0.13`, `2`, `1e-6`.
-fn shortest(value: f64) -> String {
-    let scientific = format!("{value:e}");
-    let (mantissa, exponent) = split_exponent(&scientific);
-    if (-4..16).contains(&exponent) {
-        format!("{value}")
-    } else {
-        join_exponent(mantissa, exponent)
-    }
-}
-
 /// Python's `f"{value:.12g}"`, its exponent form written by `write_exponent(mantissa,
 /// exponent)` (`1e-6` here, Python's `1e-06` in SystemVerilog).
 pub fn twelve_significant_digits(value: f64, write_exponent: fn(&str, i32) -> String) -> String {
@@ -426,7 +416,7 @@ fn number(value: &PrefixedValue, dialect: Dialect) -> String {
     }
     let plain = to_float(value);
     if value.prefix == Siprefix::Unspecified {
-        shortest(plain)
+        shortest_round_trip(plain)
     } else {
         twelve_significant_digits(plain, join_exponent)
     }
