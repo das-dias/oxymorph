@@ -81,8 +81,61 @@ fn spice_lines(text: &str) -> Vec<String> {
     lines
 }
 
+/// Blank the outer paren pair of `.model name TYPE ( params )`, keeping columns.
+/// The grammar has no such form; other lines and inner parens are untouched.
+// parity: kf-model-parens
+fn blank_model_parens(joined: &str) -> String {
+    joined
+        .lines()
+        .map(|line| {
+            let mut words = line.split_whitespace();
+            if !words
+                .next()
+                .is_some_and(|w| w.eq_ignore_ascii_case(".model"))
+            {
+                return line.to_string();
+            }
+            // Byte offset just past the name and the type (which may end at `(`).
+            let mut at = line.find(|c: char| !c.is_whitespace()).unwrap_or(0) + ".model".len();
+            for _ in 0..2 {
+                at += line[at..].len() - line[at..].trim_start().len();
+                at += line[at..]
+                    .find(|c: char| c.is_whitespace() || c == '(')
+                    .unwrap_or(0);
+            }
+            let rest = line[at..].trim_start();
+            if !rest.starts_with('(') {
+                return line.to_string();
+            }
+            let open = line.len() - rest.len();
+            let mut depth = 0;
+            let mut close = None;
+            for (i, c) in rest.char_indices() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            close = Some(open + i);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let mut out = line.to_string();
+            out.replace_range(open..=open, " ");
+            if let Some(c) = close {
+                out.replace_range(c..=c, " ");
+            }
+            out
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 pub fn preprocess_spice(text: &str) -> String {
-    let joined = join_continuations(&spice_lines(text));
+    let joined = blank_model_parens(&join_continuations(&spice_lines(text)));
     if !joined.is_empty() && !joined.ends_with('\n') {
         format!("{joined}\n")
     } else {
@@ -94,7 +147,7 @@ pub fn preprocess_hspice(text: &str) -> String {
     let lines = spice_lines(text);
     let backslash_joined = join_continuations_backslash(&lines);
     let joined_lines: Vec<String> = backslash_joined.lines().map(|s| s.to_string()).collect();
-    let joined = join_continuations(&joined_lines);
+    let joined = blank_model_parens(&join_continuations(&joined_lines));
     if !joined.is_empty() && !joined.ends_with('\n') {
         format!("{joined}\n")
     } else {

@@ -44,7 +44,8 @@ run `shasum -a 256 crates/oxymorph-netlist/grammars/*.lark` and compare:
 ## R2. Preprocessing
 
 Per-format preprocessing runs before parsing and mirrors `*/preprocess.py`:
-comment stripping, continuation joining, and (spectre) semicolon injection;
+comment stripping, continuation joining, blanking the outer parens of a SPICE-family
+`.model name TYPE ( p=v … )` card to spaces (`kf-model-parens`), and (spectre) semicolon injection;
 vams and systemverilog keep the active `` `ifdef `` / `` `elsif `` / `` `else ``
 branches for the given `defines` (with none, the `` `else `` branch), expand
 object-like macros, extract backtick directives, and replace `analog` blocks
